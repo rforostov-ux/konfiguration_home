@@ -1,0 +1,8 @@
+/build/
+/.deps/
+/.idea/
+/out/
+*.iml
+*.class
+*.jar
+*.zip
