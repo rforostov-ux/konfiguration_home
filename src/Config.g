@@ -18,8 +18,7 @@ options {
         ConfigParser parser = new ConfigParser(lexer);
         ConfigCompiler compiler = new ConfigCompiler();
         try {
-            parser.document(compiler);
-            return compiler.toToml();
+            return parser.document(compiler);
         } catch (TokenStreamRecognitionException error) {
             throw ConfigException.lexical(error.recog.getLine(), error.recog.getColumn());
         } catch (RecognitionException error) {
@@ -30,10 +29,15 @@ options {
     }
 }
 
-document[ConfigCompiler compiler] { String result; }
-    : (name:NAME ASSIGN result=value[compiler] SEMICOLON
-      { compiler.define(name.getText(), result, name.getLine(), name.getColumn()); })*
-      EOF
+document[ConfigCompiler compiler] returns [String result]
+    { String output = null; }
+    : (declaration[compiler])* (output=value[compiler])? EOF
+      { result = compiler.toToml(output); }
+    ;
+
+declaration[ConfigCompiler compiler] { String constant; }
+    : name:NAME ASSIGN constant=value[compiler] SEMICOLON
+      { compiler.define(name.getText(), constant, name.getLine(), name.getColumn()); }
     ;
 
 value[ConfigCompiler compiler] returns [String result]

@@ -6,7 +6,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $build = Join-Path $root 'build'
-$generated = Join-Path $build 'generated'
+$generated = Join-Path $build 'generated\variant26'
 $classes = Join-Path $build 'classes'
 $runtime = Join-Path $build 'parser-runtime.jar'
 $jar = $env:ANTLR_JAR

@@ -1,8 +1,7 @@
 package variant26;
 
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.Reader;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -11,8 +10,6 @@ import java.nio.file.Path;
 public final class Main {
     /** Число аргументов при запуске с ключом выходного файла. */
     private static final int OUTPUT_ARGUMENT_COUNT = 2;
-    /** Значение, которое Reader возвращает при достижении конца потока. */
-    private static final int END = -1;
 
     /** Запрещает создание экземпляров класса точки входа. */
     private Main() {
@@ -55,14 +52,7 @@ public final class Main {
      * @throws IOException если ввод не удалось прочитать или декодировать
      */
     private static String readInput() throws IOException {
-        Reader reader = new InputStreamReader(System.in, StandardCharsets.UTF_8.newDecoder());
-        StringBuilder source = new StringBuilder();
-        final int bufferSize = 4096;
-        char[] buffer = new char[bufferSize];
-        int length;
-        while ((length = reader.read(buffer)) != END) {
-            source.append(buffer, 0, length);
-        }
-        return source.toString();
+        ByteBuffer bytes = ByteBuffer.wrap(System.in.readAllBytes());
+        return StandardCharsets.UTF_8.newDecoder().decode(bytes).toString();
     }
 }

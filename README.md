@@ -1,100 +1,120 @@
 # Конфигурационное управление. Вариант 26
 
-Утилита на Java читает конфигурацию из стандартного ввода и записывает TOML в файл, указанный через
-`--output`. Лексер и синтаксический анализатор генерирует ANTLR 2.7.7 по грамматике `src/Config.g`.
-При ошибке программа выводит сообщение в stderr и завершается с кодом 1. Для ошибок исходного
-языка указываются строка и столбец. Запись файла начинается после успешного разбора.
+Утилита на Java читает учебную конфигурацию из стандартного ввода и записывает
+TOML в файл по ключу `--output`. Лексер и парсер генерируются ANTLR 2.7.7 из
+`src/Config.g`. При ошибке исходного текста программа выводит диагностику
+с координатами в stderr и завершается с кодом 1.
 
 ## Сборка и запуск
 
-Нужны JDK 17 или новее в PATH и ANTLR 2.7.7. Скрипт автоматически подхватывает ANTLR из обычной
-установки IntelliJ IDEA в `C:\Program Files\JetBrains`, если в ней есть `lib\groovy.jar`.
-При необходимости можно положить официальный `antlr-2.7.7.jar` в папку `.deps` или задать его путь
-через переменную `ANTLR_JAR`. Прямое скачивание из Maven Central в командной строке Windows:
+Нужны JDK 17 или новее в PATH и ANTLR 2.7.7. Скрипт автоматически находит ANTLR
+в `lib\groovy.jar` стандартной установки IntelliJ IDEA в `C:\Program Files\JetBrains`.
+Для другой установки можно положить `antlr-2.7.7.jar` в папку `.deps` или указать
+его полный путь в переменной `ANTLR_JAR`. Официальный JAR доступен
+[в Maven Central](https://repo.maven.apache.org/maven2/antlr/antlr/2.7.7/antlr-2.7.7.jar).
 
-```bat
-mkdir .deps
-curl.exe --fail --location --output .deps\antlr-2.7.7.jar https://repo.maven.apache.org/maven2/antlr/antlr/2.7.7/antlr-2.7.7.jar
+Команды для PowerShell из папки проекта:
+
+```powershell
+.\run.bat
+.\run.bat doc
+cmd /c "run.bat --output build\web.toml < examples\web.conf"
+Get-Content -Encoding UTF8 .\build\web.toml
 ```
-
-Команды запускаются из папки проекта в **cmd**. В терминале PowerShell перед командой с
-перенаправлением `<` добавьте `cmd /c`.
-
-```bat
-run.bat build
-run.bat test
-run.bat doc
-run.bat --output build\web.toml < examples\web.conf
-```
-
-В IntelliJ IDEA выберите **File → Open** и откройте распакованную папку `Variant26`. Эти команды
-можно выполнить во встроенном терминале. Для навигации по коду пометьте `src` как Sources Root,
-а после сборки `build/generated` как Generated Sources Root. Для запуска `Main` через меню IDE
-понадобится добавить `build/parser-runtime.jar` в зависимости модуля и настроить ввод из файла.
 
 | Команда или настройка | Назначение |
 |---|---|
-| `run.bat build` | Генерирует Java-парсер и компилирует проект. |
-| `run.bat test` | Запускает автоматические проверки синтаксиса, преобразования и ошибок. |
-| `run.bat doc` | Записывает Javadoc в `build/javadoc/index.html`. Предупреждения считаются ошибками. |
-| `run.bat --output путь` | Читает исходный документ из stdin и записывает TOML по переданному пути. |
-| `ANTLR_JAR` | Полный путь к обычному JAR ANTLR 2.7.7, если нужно указать его вручную. |
+| `run.bat` или `run.bat test` | Сборка и полный прогон тестов с результатом каждой проверки. |
+| `run.bat build` | Генерация парсера и сборка Java-классов. |
+| `run.bat doc` | Строгий Javadoc в `build/javadoc/index.html`. |
+| `--output путь` | Путь к выходному TOML. Конфигурация передаётся через stdin. |
+| `ANTLR_JAR` | Путь к отдельному ANTLR 2.7.7 JAR при необходимости. |
 
-Вход, выход и Javadoc используют UTF-8. Javadoc включён для всего написанного Java-кода из
-`src/variant26`, в том числе для приватных методов. Сгенерированный ANTLR код компилируется и
-передаётся Javadoc через classpath. Благодаря этому Javadoc проверяет комментарии проекта и
-не выдаёт предупреждения о недостающих комментариях в автоматически созданном парсере.
+В IntelliJ IDEA открой папку проекта. Для навигации по Java-коду пометь
+`src` как Sources Root и `build/generated` как Generated Sources Root после
+сборки. При запуске из IDE добавь `build/parser-runtime.jar` в зависимости
+модуля. В терминале скрипт сам указывает пути к исходникам и зависимости.
 
-## Синтаксис
+## Учебный язык
 
 | Конструкция | Пример |
 |---|---|
 | Многострочный комментарий | `--[[текст комментария]]` |
-| Целое число | `42` |
-| Имя | `station_1`, шаблон `[a-z][a-z0-9_]*` |
+| Целое число | `42`, шаблон `\d+` |
 | Строка | `'Москва'` |
 | Массив | `({1, 'строка', ({2, 3})})` |
-| Объявление | `port := 8080;` |
-| Ссылка на константу | `backup := ^(port);` |
+| Имя | `station_1`, шаблон `[a-z][a-z0-9_]*` |
+| Объявление константы | `port := 8080;` |
+| Вычисление константного выражения | `^(port)` |
 
-Каждое объявление становится ключом TOML. Ссылка `^(имя)` подставляет значение константы,
-объявленной выше. Повторные объявления и неизвестные имена считаются ошибками. Допускаются пустые
-и вложенные массивы, в том числе со ссылками на константы. Числа читаются как неотрицательные целые
-в диапазоне `long`. Ведущие нули снимаются при записи TOML. Строковые литералы заключаются
-в одинарные кавычки. При выводе кавычки и управляющие символы экранируются по правилам TOML.
-Переводы строк CRLF и CR приводятся к LF.
+Объявления `имя := значение;` сохраняют значения в таблице констант. Ссылка
+`^(имя)` подставляет ранее вычисленное значение, в том числе внутри массива.
+Повторное объявление и неизвестное имя вызывают диагностику. Массивы
+могут быть пустыми и вложенными. Десятичные числа от 0 до `Long.MAX_VALUE`
+записываются без ведущих нулей. Для многострочного текста и управляющих
+символов используется экранирование TOML. Вход и выход используют UTF-8.
+
+По примеру преподавателя после объявлений допускается одно итоговое
+выражение без точки с запятой. Его значение записывается под ключом `a`
+в корневой таблице TOML. Если выражения нет, выходной файл имеет размер 0 байт.
+
+```text
+host := 'localhost';
+port := 8080;
+listeners := ({^(host), ^(port)});
+```
+
+Для этого входа TOML пустой. Если добавить строку `'string'` в конец,
+получится `a='string'`. Если добавить `^(listeners)`, получится
+`a=['localhost', 8080]`. При ошибке разбора существующий выходной файл
+сохраняет содержимое.
 
 ## Примеры
 
-```bat
-run.bat --output build\web.toml < examples\web.conf
-run.bat --output build\game.toml < examples\game.conf
-run.bat --output build\weather.toml < examples\weather.conf
-```
+| Входной файл | Предметная область | Итоговое выражение |
+|---|---|---|
+| `examples/web.conf` | Конфигурация веб-сервера | `^(listeners)` |
+| `examples/game.conf` | Конфигурация игрового лобби | `^(lobby)` |
+| `examples/weather.conf` | Конфигурация погодной станции | `^(schedule)` |
 
-Веб-сервер, игровое лобби и погодная станция представляют три разные предметные области.
-Например, для веб-сервера получится такой файл.
-
-```toml
-host = "localhost"
-port = 8080
-listeners = ["localhost", 8080]
+```powershell
+cmd /c "run.bat --output build\web.toml < examples\web.conf"
+cmd /c "run.bat --output build\game.toml < examples\game.conf"
+cmd /c "run.bat --output build\weather.toml < examples\weather.conf"
 ```
 
 ## Структура кода
 
 | Элемент | Что делает |
 |---|---|
-| `Main.main`, `Main.outputPath`, `Main.readInput` | Запуск программы, проверка ключа `--output`, чтение UTF-8 из stdin. |
-| `ConfigCompiler.compile` | Вызывает парсер для одного входного документа. |
-| `ConfigCompiler.define`, `ConfigCompiler.resolve` | Добавляют константу в таблицу и находят её вычисленное значение. |
-| `ConfigCompiler.formatNumber`, `ConfigCompiler.quote`, `ConfigCompiler.escape` | Форматируют числа и строки для TOML. |
-| `ConfigCompiler.toToml` | Записывает значения в порядке объявления. |
-| `ConfigException.at`, `lexical`, `syntax`, `input` | Формируют сообщения об ошибках и добавляют координаты там, где они известны. |
-| `ConfigParser.translate`, правила `document`, `value`, `array` | Разбирают документ, объявления, значения и массивы по грамматике ANTLR. |
-| `ConfigCompilerTest.main`, `checkValues`, `checkErrors` | Запускают проверки корректных документов и ошибок. |
-| `ConfigCompilerTest.expect`, `reject` | Сравнивают TOML с эталоном и проверяют диагностические сообщения. |
+| `Main.main`, `Main.outputPath`, `Main.readInput` | Управляют CLI, проверяют ключ и читают UTF-8 из stdin. |
+| `ConfigCompiler.compile` | Передаёт нормализованный исходный текст парсеру. |
+| `ConfigCompiler.define`, `ConfigCompiler.resolve` | Добавляют константу и находят её вычисленное значение. |
+| `ConfigCompiler.formatNumber`, `quote`, `escape` | Форматируют числа и строки TOML. |
+| `ConfigCompiler.toToml` | Формирует итоговую корневую таблицу. |
+| `ConfigException.at`, `lexical`, `syntax`, `input` | Формируют диагностику ошибок. |
+| `ConfigParser.translate`, `document`, `declaration` | Разбирают документ и объявления. |
+| Правила `value`, `array` и `ConfigLexer` | Распознают значения, массивы и токены учебного языка. |
+| `ConfigCompilerTest.main`, `checkValues`, `checkErrors` | Запускают проверки языка и обработки ошибок. |
+| `ConfigCompilerTest.expect`, `reject` | Сверяют текст TOML или диагностику с ожиданием. |
+| `ConfigCompilerTest.report`, `display` | Показывают результат каждой проверки и её входные данные. |
 
-Конструктор `ConfigCompiler` создаёт таблицу для одного документа, а `ConfigException`
-создаёт исключение с готовым сообщением. Приватные конструкторы `Main` и `ConfigCompilerTest`
-закрывают создание экземпляров этих классов.
+Конструктор `ConfigCompiler` создаёт таблицу для одного документа.
+Конструктор `ConfigException` хранит сообщение об ошибке. Конструкторы
+`Main` и `ConfigCompilerTest` закрывают создание экземпляров этих классов.
+Папка `build` содержит артефакты сборки и исключена через `.gitignore`.
+
+## Репозиторий для сдачи
+
+```powershell
+git init -b main
+git add .gitignore build.ps1 run.bat src
+git commit -m "feat(parser): implement variant 26 TOML conversion"
+git add tests examples
+git commit -m "test(parser): cover syntax, errors and three examples"
+git add README.md
+git commit -m "docs(readme): describe syntax and verification"
+```
+
+Добавь HTTPS-адрес публичного репозитория как `origin`, отправь ветку `main`
+через `git push -u origin main` и укажи ссылку в СДО.

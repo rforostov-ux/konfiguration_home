@@ -1,6 +1,6 @@
 package variant26;
 
-import java.util.LinkedHashMap;
+import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
@@ -12,8 +12,8 @@ public final class ConfigCompiler {
     /** Верхняя граница управляющих символов ASCII с кодами от 0 до 31. */
     private static final char FIRST_PRINTABLE = ' ';
 
-    /** Константы в порядке объявления. Значения хранятся в синтаксисе TOML. */
-    private final Map<String, String> constants = new LinkedHashMap<>();
+    /** Значения констант в синтаксисе TOML. */
+    private final Map<String, String> constants = new HashMap<>();
 
     /** Создаёт пустую таблицу констант для одного документа. */
     ConfigCompiler() {
@@ -80,12 +80,16 @@ public final class ConfigCompiler {
     }
 
     /**
-     * Создаёт строку TOML в двойных кавычках.
+     * Форматирует строку TOML, сохраняя исходные символы.
      *
      * @param value содержимое исходной строки
-     * @return строка TOML с экранированными кавычками и управляющими символами
+     * @return строка в одинарных кавычках или экранированная базовая строка
      */
     String quote(String value) {
+        if (value.chars().allMatch(character -> character >= FIRST_PRINTABLE && character != DEL
+                && character != '\'')) {
+            return "'" + value + "'";
+        }
         StringBuilder result = new StringBuilder("\"");
         for (int index = 0; index < value.length(); index++) {
             result.append(escape(value.charAt(index)));
@@ -112,15 +116,12 @@ public final class ConfigCompiler {
     }
 
     /**
-     * Собирает объявления в документ TOML.
+     * Записывает итоговое выражение под ключом {@code a}.
      *
-     * @return текст в порядке объявления констант
+     * @param value вычисленное значение или {@code null}, если итогового выражения нет
+     * @return корневая таблица TOML или пустой документ
      */
-    String toToml() {
-        StringBuilder result = new StringBuilder();
-        for (Map.Entry<String, String> constant : constants.entrySet()) {
-            result.append(constant.getKey()).append(" = ").append(constant.getValue()).append('\n');
-        }
-        return result.toString();
+    String toToml(String value) {
+        return value == null ? "" : "a=" + value + "\n";
     }
 }
