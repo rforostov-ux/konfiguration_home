@@ -30,9 +30,11 @@ options {
 }
 
 document[ConfigCompiler compiler] returns [String result]
-    { String output = null; }
-    : (declaration[compiler])* (output=value[compiler])? EOF
-      { result = compiler.toToml(output); }
+    { StringBuilder toml = new StringBuilder(); int index = 0; String output; }
+    : (declaration[compiler])*
+      (output=value[compiler] { toml.append(compiler.toToml(output, index++)); })*
+      EOF
+      { result = toml.toString(); }
     ;
 
 declaration[ConfigCompiler compiler] { String constant; }

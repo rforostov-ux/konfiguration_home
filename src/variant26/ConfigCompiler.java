@@ -6,16 +6,24 @@ import java.util.Map;
 
 /** Вычисляет значения констант и формирует текст TOML. */
 public final class ConfigCompiler {
-    /** Верхняя граница диапазона ASCII, исключаемого из строк TOML. */
+    /**
+     * Верхняя граница диапазона ASCII, исключаемого из строк TOML.
+     */
     private static final char DEL = '\u007f';
 
-    /** Верхняя граница управляющих символов ASCII с кодами от 0 до 31. */
+    /**
+     * Верхняя граница управляющих символов ASCII с кодами от 0 до 31.
+     */
     private static final char FIRST_PRINTABLE = ' ';
 
-    /** Значения констант в синтаксисе TOML. */
+    /**
+     * Значения констант в синтаксисе TOML.
+     */
     private final Map<String, String> constants = new HashMap<>();
 
-    /** Создаёт пустую таблицу констант для одного документа. */
+    /**
+     * Создаёт пустую таблицу констант для одного документа.
+     */
     ConfigCompiler() {
     }
 
@@ -33,9 +41,9 @@ public final class ConfigCompiler {
     /**
      * Сохраняет новое объявление константы.
      *
-     * @param name имя константы
-     * @param value вычисленное значение в синтаксисе TOML
-     * @param line строка объявления
+     * @param name   имя константы
+     * @param value  вычисленное значение в синтаксисе TOML
+     * @param line   строка объявления
      * @param column столбец объявления
      * @throws ConfigException если имя уже объявлено
      */
@@ -48,8 +56,8 @@ public final class ConfigCompiler {
     /**
      * Возвращает значение ранее объявленной константы.
      *
-     * @param name имя константы
-     * @param line строка ссылки
+     * @param name   имя константы
+     * @param line   строка ссылки
      * @param column столбец ссылки
      * @return значение в синтаксисе TOML
      * @throws ConfigException если константа ещё не объявлена
@@ -66,7 +74,7 @@ public final class ConfigCompiler {
      * Форматирует целое число в десятичной записи TOML.
      *
      * @param digits цифры исходного числа
-     * @param line строка числа
+     * @param line   строка числа
      * @param column столбец числа
      * @return число без ведущих нулей
      * @throws ConfigException если число выходит за пределы типа {@code long}
@@ -116,12 +124,16 @@ public final class ConfigCompiler {
     }
 
     /**
-     * Записывает итоговое выражение под ключом {@code a}.
+     * Формирует строку TOML для одного итогового выражения.
      *
-     * @param value вычисленное значение или {@code null}, если итогового выражения нет
-     * @return корневая таблица TOML или пустой документ
+     * @param value вычисленное значение
+     * @param index порядковый номер выражения, начиная с нуля
+     * @return строка TOML с ключом и значением
      */
-    String toToml(String value) {
-        return value == null ? "" : "a=" + value + "\n";
+    String toToml(String value, int index) {
+        String key = index <= 'z' - 'a'
+                ? String.valueOf((char) ('a' + index))
+                : "a" + (index + 1);
+        return key + "=" + value + "\n";
     }
 }
